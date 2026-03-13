@@ -7,15 +7,26 @@ function formatCurrency(v: number): string {
   return v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 }
 
-function formatDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
 const PLATFORM_COLORS: Record<string, string> = {
   polymarket: "#5ae0d3",
   kalshi: "#6c8eff",
   manifold: "#ff9f4a",
 };
+
+// Compute live P&L from current market price
+function computeLive(pos: {
+  side: string;
+  shares: number;
+  avgPrice: number;
+  market: { yesPrice: number; noPrice: number };
+}) {
+  const currentPrice = pos.side === "yes" ? pos.market.yesPrice : pos.market.noPrice;
+  const cost = pos.shares * pos.avgPrice;
+  const currentValue = pos.shares * currentPrice;
+  const pnl = currentValue - cost;
+  const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+  return { currentPrice, currentValue, pnl, pnlPct };
+}
 
 export default async function PortfolioPage() {
   const session = await getServerSession(authOptions);
@@ -30,34 +41,69 @@ export default async function PortfolioPage() {
   const positions = await prisma.position.findMany({
     where: { userId: user.id },
     include: {
-      market: { select: { title: true, platform: true, category: true, yesPrice: true } },
+      market: {
+        select: {
+          title: true,
+          platform: true,
+          category: true,
+          yesPrice: true,
+          noPrice: true,
+          lastUpdated: true,
+          sourceUrl: true,
+        },
+      },
     },
     orderBy: { openedAt: "desc" },
   });
 
-  const openPositions = positions.filter((p) => p.status === "open");
-  const closedPositions = positions.filter((p) => p.status === "closed");
-  const totalOpenValue = openPositions.reduce((sum, p) => sum + p.currentValue, 0);
-  const totalCost = openPositions.reduce((sum, p) => sum + p.shares * p.avgPrice, 0);
+  // Enrich positions with live P&L
+  const enriched = positions.map((p) => ({
+    ...p,
+    live: p.status === "open" ? computeLive(p) : null,
+  }));
+
+  const openPositions = enriched.filter((p) => p.status === "open");
+  const closedPositions = enriched.filter((p) => p.status !== "open");
+
+  const totalOpenValue = openPositions.reduce((sum, p) => sum + (p.live?.currentValue ?? 0), 0);
+  const unrealizedPnl = openPositions.reduce((sum, p) => sum + (p.live?.pnl ?? 0), 0);
   const realizedPnl = closedPositions.reduce((sum, p) => sum + p.pnl, 0);
-  const unrealizedPnl = openPositions.reduce((sum, p) => sum + p.pnl, 0);
+
+  // Oldest market update among open positions
+  const oldestUpdate = openPositions.reduce<Date | null>((oldest, p) => {
+    const d = p.market.lastUpdated;
+    return !oldest || d < oldest ? d : oldest;
+  }, null);
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#e8ecf4] mb-1">Portfolio</h1>
-        <p className="text-[#8892a4] text-sm">Your prediction market positions</p>
+      <div className="flex items-start justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-[#e8ecf4] mb-1">Portfolio</h1>
+          <p className="text-[#8892a4] text-sm">Your prediction market positions</p>
+        </div>
+        {oldestUpdate && (
+          <p className="text-xs text-[#4a5568] mt-1">
+            Prices updated{" "}
+            {(() => {
+              const sec = Math.floor((Date.now() - oldestUpdate.getTime()) / 1000);
+              if (sec < 60) return `${sec}s ago`;
+              if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+              return `${Math.floor(sec / 3600)}h ago`;
+            })()}
+            {" · "}
+            <a href="/markets" className="text-[#4fffb0] hover:underline">
+              Refresh
+            </a>
+          </p>
+        )}
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <SummaryCard label="Open Positions" value={String(openPositions.length)} />
-        <SummaryCard
-          label="Total Open Value"
-          value={formatCurrency(totalOpenValue)}
-          accent
-        />
+        <SummaryCard label="Cash Balance" value={formatCurrency(user.balance)} accent />
+        <SummaryCard label="Open Value" value={formatCurrency(totalOpenValue)} />
         <SummaryCard
           label="Unrealized P&L"
           value={formatCurrency(unrealizedPnl)}
@@ -102,7 +148,7 @@ export default async function PortfolioPage() {
               </thead>
               <tbody className="divide-y divide-[#151c28]">
                 {openPositions.map((pos) => (
-                  <PositionRow key={pos.id} position={pos} />
+                  <PositionRow key={pos.id} pos={pos} />
                 ))}
               </tbody>
             </table>
@@ -133,7 +179,7 @@ export default async function PortfolioPage() {
               </thead>
               <tbody className="divide-y divide-[#151c28]">
                 {closedPositions.map((pos) => (
-                  <PositionRow key={pos.id} position={pos} closed />
+                  <PositionRow key={pos.id} pos={pos} closed />
                 ))}
               </tbody>
             </table>
@@ -144,22 +190,40 @@ export default async function PortfolioPage() {
   );
 }
 
-function PositionRow({ position: pos, closed }: { position: any; closed?: boolean }) {
-  const isBull = pos.side === "yes" || pos.side === "YES";
-  const pnlColor = pos.pnl >= 0 ? "#4fffb0" : "#ff6b6b";
+function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
+  const isBull = pos.side === "yes";
   const platColor = PLATFORM_COLORS[pos.market.platform] || "#8892a4";
+
+  // Use live computed values for open positions, stored for closed
+  const currentPrice = closed ? pos.currentPrice : (pos.live?.currentPrice ?? pos.currentPrice);
+  const currentValue = closed ? pos.currentValue : (pos.live?.currentValue ?? pos.currentValue);
+  const pnl = closed ? pos.pnl : (pos.live?.pnl ?? pos.pnl);
+  const pnlPct = closed ? pos.pnlPct : (pos.live?.pnlPct ?? pos.pnlPct);
+
+  const pnlColor = pnl >= 0 ? "#4fffb0" : "#ff6b6b";
 
   return (
     <tr className="hover:bg-[#141920] transition-colors">
       <td className="px-6 py-4">
         <div className="flex items-center gap-2">
           <span
-            className="text-xs font-semibold px-1.5 py-0.5 rounded"
+            className="text-xs font-semibold px-1.5 py-0.5 rounded shrink-0"
             style={{ color: platColor, background: `${platColor}18` }}
           >
             {pos.market.platform.slice(0, 3).toUpperCase()}
           </span>
-          <span className="text-sm text-[#e8ecf4] line-clamp-1 max-w-xs">{pos.market.title}</span>
+          {pos.market.sourceUrl ? (
+            <a
+              href={pos.market.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[#e8ecf4] hover:text-[#4fffb0] line-clamp-1 max-w-xs transition-colors"
+            >
+              {pos.market.title}
+            </a>
+          ) : (
+            <span className="text-sm text-[#e8ecf4] line-clamp-1 max-w-xs">{pos.market.title}</span>
+          )}
         </div>
       </td>
       <td className="px-4 py-4">
@@ -177,24 +241,36 @@ function PositionRow({ position: pos, closed }: { position: any; closed?: boolea
       <td className="px-4 py-4 text-right text-[#e8ecf4]">{(pos.avgPrice * 100).toFixed(1)}¢</td>
       {!closed ? (
         <>
-          <td className="px-4 py-4 text-right text-[#e8ecf4]">{(pos.currentPrice * 100).toFixed(1)}¢</td>
+          <td className="px-4 py-4 text-right">
+            <span className="text-[#e8ecf4]">{(currentPrice * 100).toFixed(1)}¢</span>
+            {/* Price move indicator */}
+            {currentPrice !== pos.avgPrice && (
+              <span
+                className="ml-1 text-xs"
+                style={{ color: currentPrice > pos.avgPrice ? "#4fffb0" : "#ff6b6b" }}
+              >
+                {currentPrice > pos.avgPrice ? "▲" : "▼"}
+              </span>
+            )}
+          </td>
           <td className="px-4 py-4 text-right font-medium text-[#e8ecf4]">
-            ${pos.currentValue.toFixed(2)}
+            ${currentValue.toFixed(2)}
           </td>
         </>
       ) : (
         <td className="px-4 py-4 text-right text-[#8892a4] text-xs">
-          {pos.closedAt ? new Date(pos.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}
+          {pos.closedAt
+            ? new Date(pos.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+            : "—"}
         </td>
       )}
       <td className="px-6 py-4 text-right">
         <div>
           <span className="font-semibold text-sm" style={{ color: pnlColor }}>
-            {pos.pnl >= 0 ? "+" : ""}${Math.abs(pos.pnl).toFixed(2)}
+            {pnl >= 0 ? "+" : ""}${Math.abs(pnl).toFixed(2)}
           </span>
           <span className="text-xs ml-1" style={{ color: pnlColor }}>
-            ({pos.pnlPct >= 0 ? "+" : ""}
-            {pos.pnlPct.toFixed(1)}%)
+            ({pnlPct >= 0 ? "+" : ""}{pnlPct.toFixed(1)}%)
           </span>
         </div>
       </td>
@@ -219,7 +295,11 @@ function SummaryCard({
       <p
         className="text-xl font-bold"
         style={{
-          color: accent ? "#4fffb0" : positive === true ? "#4fffb0" : positive === false ? "#ff6b6b" : "#e8ecf4",
+          color:
+            accent ? "#4fffb0" :
+            positive === true ? "#4fffb0" :
+            positive === false ? "#ff6b6b" :
+            "#e8ecf4",
         }}
       >
         {value}

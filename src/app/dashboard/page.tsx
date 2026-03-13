@@ -43,12 +43,19 @@ export default async function DashboardPage() {
     }),
     prisma.position.findMany({
       where: { userId: user.id, status: "open" },
-      select: { currentValue: true, pnl: true },
+      select: { shares: true, avgPrice: true, side: true, market: { select: { yesPrice: true, noPrice: true } } },
     }),
   ]);
 
-  const totalOpenValue = openPositions.reduce((sum, p) => sum + p.currentValue, 0);
-  const totalUnrealizedPnl = openPositions.reduce((sum, p) => sum + p.pnl, 0);
+  // Compute live P&L from current market prices
+  const totalOpenValue = openPositions.reduce((sum, p) => {
+    const price = p.side === "yes" ? p.market.yesPrice : p.market.noPrice;
+    return sum + p.shares * price;
+  }, 0);
+  const totalUnrealizedPnl = openPositions.reduce((sum, p) => {
+    const price = p.side === "yes" ? p.market.yesPrice : p.market.noPrice;
+    return sum + (p.shares * price - p.shares * p.avgPrice);
+  }, 0);
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
