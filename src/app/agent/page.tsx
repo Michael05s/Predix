@@ -83,6 +83,7 @@ export default function AgentPage() {
   const [lastRun, setLastRun] = useState<{ time: string; status: "success" | "error"; analysesRun: number; errors: string[] } | null>(null);
   const [liveLog, setLiveLog] = useState<{ type: string; text: string; sub?: string; ts: number }[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const logContainerRef = useRef<HTMLDivElement | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -100,9 +101,10 @@ export default function AgentPage() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [running]);
 
-  // Auto-scroll live log
+  // Auto-scroll log container (not the page)
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = logContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [liveLog]);
 
   async function loadData() {
@@ -409,7 +411,7 @@ export default function AgentPage() {
               {running ? "Live Activity" : "Last Run Log"}
             </span>
           </div>
-          <div className="p-3 max-h-64 overflow-y-auto font-mono text-xs space-y-1">
+          <div ref={logContainerRef} className="p-3 max-h-64 overflow-y-auto font-mono text-xs space-y-1">
             {liveLog.map((entry, i) => {
               const colors: Record<string, string> = {
                 info:     "#8892a4",
