@@ -48,6 +48,7 @@ export default async function PortfolioPage() {
           category: true,
           yesPrice: true,
           noPrice: true,
+          externalId: true,
           lastUpdated: true,
           sourceUrl: true,
         },
@@ -56,11 +57,52 @@ export default async function PortfolioPage() {
     orderBy: { openedAt: "desc" },
   });
 
-  // Enrich positions with live P&L
-  const enriched = positions.map((p) => ({
-    ...p,
-    live: p.status === "open" ? computeLive(p) : null,
-  }));
+  // Fetch live prices from Manifold for open positions
+  const openManifoldPositions = positions.filter(
+    (p) => p.status === "open" && p.market.platform === "manifold"
+  );
+
+  const livePriceMap = new Map<string, number>(); // externalId → current yesPrice
+
+  if (openManifoldPositions.length > 0) {
+    await Promise.allSettled(
+      openManifoldPositions.map(async (p) => {
+        const res = await fetch(
+          `https://api.manifold.markets/v0/market/${p.market.externalId}`,
+          {
+            headers: { Authorization: `Key ${process.env.MANIFOLD_API_KEY}` },
+            next: { revalidate: 60 },
+          }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data.probability === "number") {
+          livePriceMap.set(p.market.externalId, data.probability);
+          // Update DB so other pages benefit too
+          await prisma.market.updateMany({
+            where: { platform: "manifold", externalId: p.market.externalId },
+            data: {
+              yesPrice: data.probability,
+              noPrice: 1 - data.probability,
+              lastUpdated: new Date(),
+            },
+          });
+        }
+      })
+    );
+  }
+
+  // Enrich positions with live P&L using freshest price available
+  const enriched = positions.map((p) => {
+    if (p.status !== "open") return { ...p, live: null };
+    const liveYesPrice = livePriceMap.get(p.market.externalId) ?? p.market.yesPrice;
+    const liveNoPrice = 1 - liveYesPrice;
+    return {
+      ...p,
+      live: computeLive({ ...p, market: { ...p.market, yesPrice: liveYesPrice, noPrice: liveNoPrice } }),
+      liveYesPrice,
+    };
+  });
 
   const openPositions = enriched.filter((p) => p.status === "open");
   const closedPositions = enriched.filter((p) => p.status !== "open");
@@ -69,11 +111,12 @@ export default async function PortfolioPage() {
   const unrealizedPnl = openPositions.reduce((sum, p) => sum + (p.live?.pnl ?? 0), 0);
   const realizedPnl = closedPositions.reduce((sum, p) => sum + p.pnl, 0);
 
-  // Oldest market update among open positions
-  const oldestUpdate = openPositions.reduce<Date | null>((oldest, p) => {
-    const d = p.market.lastUpdated;
-    return !oldest || d < oldest ? d : oldest;
-  }, null);
+  const pricesAsOf = livePriceMap.size > 0 ? new Date() : (
+    openPositions.reduce<Date | null>((oldest, p) => {
+      const d = p.market.lastUpdated;
+      return !oldest || d < oldest ? d : oldest;
+    }, null)
+  );
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
@@ -83,19 +126,22 @@ export default async function PortfolioPage() {
           <h1 className="text-2xl font-bold text-[#e8ecf4] mb-1">Portfolio</h1>
           <p className="text-[#8892a4] text-sm">Your prediction market positions</p>
         </div>
-        {oldestUpdate && (
-          <p className="text-xs text-[#4a5568] mt-1">
-            Prices updated{" "}
-            {(() => {
-              const sec = Math.floor((Date.now() - oldestUpdate.getTime()) / 1000);
-              if (sec < 60) return `${sec}s ago`;
-              if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
-              return `${Math.floor(sec / 3600)}h ago`;
-            })()}
-            {" · "}
-            <a href="/markets" className="text-[#4fffb0] hover:underline">
-              Refresh
-            </a>
+        {openPositions.length > 0 && (
+          <p className="text-xs mt-1">
+            <span className="text-[#4fffb0]">● Live</span>
+            <span className="text-[#4a5568]"> prices from Manifold</span>
+            {pricesAsOf && (
+              <span className="text-[#4a5568]">
+                {" · "}
+                {(() => {
+                  const sec = Math.floor((Date.now() - pricesAsOf.getTime()) / 1000);
+                  if (sec < 5) return "just now";
+                  if (sec < 60) return `${sec}s ago`;
+                  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+                  return `${Math.floor(sec / 3600)}h ago`;
+                })()}
+              </span>
+            )}
           </p>
         )}
       </div>
