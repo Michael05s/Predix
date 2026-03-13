@@ -7,15 +7,15 @@ interface RecommendationBadgeProps {
 }
 
 const CONFIDENCE_STYLES: Record<string, { color: string; bg: string; label: string }> = {
-  low: { color: "#8892a4", bg: "rgba(136,146,164,0.12)", label: "Low" },
-  medium: { color: "#f59e0b", bg: "rgba(245,158,11,0.12)", label: "Medium" },
-  high: { color: "#4fffb0", bg: "rgba(79,255,176,0.12)", label: "High" },
+  low: { color: "#8888a8", bg: "rgba(136,136,168,0.12)", label: "Low" },
+  medium: { color: "#fbbf24", bg: "rgba(251,191,36,0.12)", label: "Medium" },
+  high: { color: "#34d399", bg: "rgba(52,211,153,0.12)", label: "High" },
 };
 
 const REC_STYLES: Record<string, { color: string; bg: string; label: string }> = {
-  buy_yes: { color: "#4fffb0", bg: "rgba(79,255,176,0.12)", label: "BUY YES" },
-  buy_no: { color: "#ff6b6b", bg: "rgba(255,107,107,0.12)", label: "BUY NO" },
-  pass: { color: "#8892a4", bg: "rgba(136,146,164,0.08)", label: "PASS" },
+  buy_yes: { color: "#34d399", bg: "rgba(52,211,153,0.12)", label: "BUY YES" },
+  buy_no: { color: "#f87171", bg: "rgba(248,113,113,0.12)", label: "BUY NO" },
+  pass: { color: "#8888a8", bg: "rgba(136,136,168,0.08)", label: "PASS" },
 };
 
 export function ConfidenceBadge({ confidence }: ConfidenceBadgeProps) {
@@ -25,10 +25,7 @@ export function ConfidenceBadge({ confidence }: ConfidenceBadgeProps) {
       className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
       style={{ color: style.color, background: style.bg }}
     >
-      <span
-        className="w-1.5 h-1.5 rounded-full"
-        style={{ background: style.color }}
-      />
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: style.color }} />
       {style.label}
     </span>
   );

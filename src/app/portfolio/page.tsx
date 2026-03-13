@@ -8,12 +8,11 @@ function formatCurrency(v: number): string {
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
-  polymarket: "#5ae0d3",
-  kalshi: "#6c8eff",
-  manifold: "#ff9f4a",
+  polymarket: "#60a5fa",
+  kalshi: "#a78bfa",
+  manifold: "#fbbf24",
 };
 
-// Compute live P&L from current market price
 function computeLive(pos: {
   side: string;
   shares: number;
@@ -57,12 +56,11 @@ export default async function PortfolioPage() {
     orderBy: { openedAt: "desc" },
   });
 
-  // Fetch live prices from Manifold for open positions
   const openManifoldPositions = positions.filter(
     (p) => p.status === "open" && p.market.platform === "manifold"
   );
 
-  const livePriceMap = new Map<string, number>(); // externalId → current yesPrice
+  const livePriceMap = new Map<string, number>();
 
   if (openManifoldPositions.length > 0) {
     await Promise.allSettled(
@@ -78,7 +76,6 @@ export default async function PortfolioPage() {
         const data = await res.json();
         if (typeof data.probability === "number") {
           livePriceMap.set(p.market.externalId, data.probability);
-          // Update DB so other pages benefit too
           await prisma.market.updateMany({
             where: { platform: "manifold", externalId: p.market.externalId },
             data: {
@@ -92,7 +89,6 @@ export default async function PortfolioPage() {
     );
   }
 
-  // Enrich positions with live P&L using freshest price available
   const enriched = positions.map((p) => {
     if (p.status !== "open") return { ...p, live: null };
     const liveYesPrice = livePriceMap.get(p.market.externalId) ?? p.market.yesPrice;
@@ -123,15 +119,19 @@ export default async function PortfolioPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#e8ecf4] mb-1">Portfolio</h1>
-          <p className="text-[#8892a4] text-sm">Your prediction market positions</p>
+          <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+            Portfolio
+          </h1>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            Your prediction market positions
+          </p>
         </div>
         {openPositions.length > 0 && (
-          <p className="text-xs mt-1">
-            <span className="text-[#4fffb0]">● Live</span>
-            <span className="text-[#4a5568]"> prices from Manifold</span>
+          <p className="text-xs mt-1 flex items-center gap-1">
+            <span style={{ color: "var(--accent-green)" }}>● Live</span>
+            <span style={{ color: "var(--text-muted)" }}>prices from Manifold</span>
             {pricesAsOf && (
-              <span className="text-[#4a5568]">
+              <span style={{ color: "var(--text-muted)" }}>
                 {" · "}
                 {(() => {
                   const sec = Math.floor((Date.now() - pricesAsOf.getTime()) / 1000);
@@ -163,17 +163,28 @@ export default async function PortfolioPage() {
       </div>
 
       {/* Open Positions */}
-      <div className="bg-[#0e1117] border border-[#1e2535] rounded-2xl overflow-hidden mb-6">
-        <div className="px-6 py-4 border-b border-[#1e2535] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#e8ecf4]">Open Positions</h2>
-          <span className="text-xs text-[#8892a4] bg-[#141920] px-2 py-1 rounded-lg">
+      <div
+        className="rounded-2xl overflow-hidden mb-6"
+        style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}
+      >
+        <div
+          className="px-6 py-4 flex items-center justify-between"
+          style={{ borderBottom: "1px solid var(--border-color)" }}
+        >
+          <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+            Open Positions
+          </h2>
+          <span
+            className="text-xs px-2 py-1 rounded-lg"
+            style={{ color: "var(--text-secondary)", background: "rgba(255,255,255,0.04)" }}
+          >
             {openPositions.length}
           </span>
         </div>
         {openPositions.length === 0 ? (
-          <div className="px-6 py-12 text-center text-[#4a5568] text-sm">
+          <div className="px-6 py-12 text-center text-sm" style={{ color: "var(--text-muted)" }}>
             No open positions yet.{" "}
-            <a href="/markets" className="text-[#4fffb0] hover:underline">
+            <a href="/markets" style={{ color: "var(--accent-purple-light)" }} className="hover:underline">
               Browse markets
             </a>{" "}
             to start trading.
@@ -182,17 +193,19 @@ export default async function PortfolioPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1e2535]">
-                  <th className="text-left px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Market</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Side</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Shares</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Avg Price</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Cur. Price</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Value</th>
-                  <th className="text-right px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">P&L</th>
+                <tr style={{ borderBottom: "1px solid var(--border-color)" }}>
+                  {["Market", "Side", "Shares", "Avg Price", "Cur. Price", "Value", "P&L"].map((h, i) => (
+                    <th
+                      key={h}
+                      className={`py-3 text-xs font-medium uppercase tracking-wider ${i === 0 ? "text-left px-6" : i === 6 ? "text-right px-6" : i === 1 ? "text-left px-4" : "text-right px-4"}`}
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#151c28]">
+              <tbody>
                 {openPositions.map((pos) => (
                   <PositionRow key={pos.id} pos={pos} />
                 ))}
@@ -204,26 +217,40 @@ export default async function PortfolioPage() {
 
       {/* Closed Positions */}
       {closedPositions.length > 0 && (
-        <div className="bg-[#0e1117] border border-[#1e2535] rounded-2xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#1e2535] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#e8ecf4]">Closed Positions</h2>
-            <span className="text-xs text-[#8892a4] bg-[#141920] px-2 py-1 rounded-lg">
+        <div
+          className="rounded-2xl overflow-hidden"
+          style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}
+        >
+          <div
+            className="px-6 py-4 flex items-center justify-between"
+            style={{ borderBottom: "1px solid var(--border-color)" }}
+          >
+            <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+              Closed Positions
+            </h2>
+            <span
+              className="text-xs px-2 py-1 rounded-lg"
+              style={{ color: "var(--text-secondary)", background: "rgba(255,255,255,0.04)" }}
+            >
               {closedPositions.length}
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1e2535]">
-                  <th className="text-left px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Market</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Side</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Shares</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Avg Price</th>
-                  <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Closed</th>
-                  <th className="text-right px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">P&L</th>
+                <tr style={{ borderBottom: "1px solid var(--border-color)" }}>
+                  {["Market", "Side", "Shares", "Avg Price", "Closed", "P&L"].map((h, i) => (
+                    <th
+                      key={h}
+                      className={`py-3 text-xs font-medium uppercase tracking-wider ${i === 0 ? "text-left px-6" : i === 5 ? "text-right px-6" : i === 1 ? "text-left px-4" : "text-right px-4"}`}
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#151c28]">
+              <tbody>
                 {closedPositions.map((pos) => (
                   <PositionRow key={pos.id} pos={pos} closed />
                 ))}
@@ -238,18 +265,21 @@ export default async function PortfolioPage() {
 
 function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
   const isBull = pos.side === "yes";
-  const platColor = PLATFORM_COLORS[pos.market.platform] || "#8892a4";
+  const platColor = PLATFORM_COLORS[pos.market.platform] || "#8888a8";
 
-  // Use live computed values for open positions, stored for closed
   const currentPrice = closed ? pos.currentPrice : (pos.live?.currentPrice ?? pos.currentPrice);
   const currentValue = closed ? pos.currentValue : (pos.live?.currentValue ?? pos.currentValue);
   const pnl = closed ? pos.pnl : (pos.live?.pnl ?? pos.pnl);
   const pnlPct = closed ? pos.pnlPct : (pos.live?.pnlPct ?? pos.pnlPct);
-
-  const pnlColor = pnl >= 0 ? "#4fffb0" : "#ff6b6b";
+  const pnlColor = pnl >= 0 ? "var(--accent-green)" : "var(--accent-red)";
 
   return (
-    <tr className="hover:bg-[#141920] transition-colors">
+    <tr
+      className="transition-colors"
+      style={{ borderBottom: "1px solid rgba(255,255,255,0.03)" }}
+      onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(139,92,246,0.04)")}
+      onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "")}
+    >
       <td className="px-6 py-4">
         <div className="flex items-center gap-2">
           <span
@@ -263,12 +293,17 @@ function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
               href={pos.market.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-[#e8ecf4] hover:text-[#4fffb0] line-clamp-1 max-w-xs transition-colors"
+              className="text-sm line-clamp-1 max-w-xs transition-colors"
+              style={{ color: "var(--text-primary)" }}
+              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--accent-purple-light)")}
+              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-primary)")}
             >
               {pos.market.title}
             </a>
           ) : (
-            <span className="text-sm text-[#e8ecf4] line-clamp-1 max-w-xs">{pos.market.title}</span>
+            <span className="text-sm line-clamp-1 max-w-xs" style={{ color: "var(--text-primary)" }}>
+              {pos.market.title}
+            </span>
           )}
         </div>
       </td>
@@ -276,35 +311,38 @@ function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
         <span
           className="text-xs font-bold px-2 py-0.5 rounded-full"
           style={{
-            color: isBull ? "#4fffb0" : "#ff6b6b",
-            background: isBull ? "rgba(79,255,176,0.12)" : "rgba(255,107,107,0.12)",
+            color: isBull ? "var(--accent-green)" : "var(--accent-red)",
+            background: isBull ? "rgba(52,211,153,0.12)" : "rgba(248,113,113,0.12)",
           }}
         >
           {isBull ? "YES" : "NO"}
         </span>
       </td>
-      <td className="px-4 py-4 text-right text-[#e8ecf4]">{pos.shares.toFixed(2)}</td>
-      <td className="px-4 py-4 text-right text-[#e8ecf4]">{(pos.avgPrice * 100).toFixed(1)}¢</td>
+      <td className="px-4 py-4 text-right" style={{ color: "var(--text-primary)" }}>
+        {pos.shares.toFixed(2)}
+      </td>
+      <td className="px-4 py-4 text-right" style={{ color: "var(--text-primary)" }}>
+        {(pos.avgPrice * 100).toFixed(1)}¢
+      </td>
       {!closed ? (
         <>
           <td className="px-4 py-4 text-right">
-            <span className="text-[#e8ecf4]">{(currentPrice * 100).toFixed(1)}¢</span>
-            {/* Price move indicator */}
+            <span style={{ color: "var(--text-primary)" }}>{(currentPrice * 100).toFixed(1)}¢</span>
             {currentPrice !== pos.avgPrice && (
               <span
                 className="ml-1 text-xs"
-                style={{ color: currentPrice > pos.avgPrice ? "#4fffb0" : "#ff6b6b" }}
+                style={{ color: currentPrice > pos.avgPrice ? "var(--accent-green)" : "var(--accent-red)" }}
               >
                 {currentPrice > pos.avgPrice ? "▲" : "▼"}
               </span>
             )}
           </td>
-          <td className="px-4 py-4 text-right font-medium text-[#e8ecf4]">
+          <td className="px-4 py-4 text-right font-medium" style={{ color: "var(--text-primary)" }}>
             ${currentValue.toFixed(2)}
           </td>
         </>
       ) : (
-        <td className="px-4 py-4 text-right text-[#8892a4] text-xs">
+        <td className="px-4 py-4 text-right text-xs" style={{ color: "var(--text-muted)" }}>
           {pos.closedAt
             ? new Date(pos.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
             : "—"}
@@ -335,19 +373,35 @@ function SummaryCard({
   accent?: boolean;
   positive?: boolean;
 }) {
+  const valueColor =
+    accent
+      ? "var(--accent-purple-light)"
+      : positive === true
+      ? "var(--accent-green)"
+      : positive === false
+      ? "var(--accent-red)"
+      : "var(--text-primary)";
+
   return (
-    <div className="bg-[#0e1117] border border-[#1e2535] rounded-2xl p-5">
-      <p className="text-xs text-[#8892a4] mb-2 font-medium uppercase tracking-wider">{label}</p>
-      <p
-        className="text-xl font-bold"
-        style={{
-          color:
-            accent ? "#4fffb0" :
-            positive === true ? "#4fffb0" :
-            positive === false ? "#ff6b6b" :
-            "#e8ecf4",
-        }}
-      >
+    <div
+      className="rounded-2xl p-5 transition-all duration-200"
+      style={{
+        background: "var(--bg-card)",
+        border: "1px solid var(--border-color)",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.2)";
+        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.borderColor = "";
+        (e.currentTarget as HTMLElement).style.transform = "";
+      }}
+    >
+      <p className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>
+        {label}
+      </p>
+      <p className="text-xl font-bold" style={{ color: valueColor }}>
         {value}
       </p>
     </div>

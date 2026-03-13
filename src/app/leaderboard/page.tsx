@@ -37,7 +37,6 @@ export default async function LeaderboardPage() {
   const ranked = users.map((u, i) => ({
     ...u,
     rank: i + 1,
-    roi: u.totalBets > 0 ? u.totalPnl / (u.totalBets * 25) : 0, // rough ROI estimate
   }));
 
   const currentUserIndex = ranked.findIndex((u) => u.id === currentUser?.id);
@@ -46,8 +45,12 @@ export default async function LeaderboardPage() {
     <div className="p-8 max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#e8ecf4] mb-1">Leaderboard</h1>
-        <p className="text-[#8892a4] text-sm">Top traders ranked by total P&L</p>
+        <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+          Leaderboard
+        </h1>
+        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+          Top traders ranked by total P&L
+        </p>
       </div>
 
       {/* Top 3 podium */}
@@ -56,18 +59,24 @@ export default async function LeaderboardPage() {
           {[ranked[1], ranked[0], ranked[2]].map((u, i) => {
             const actualRank = i === 0 ? 2 : i === 1 ? 1 : 3;
             const isCenter = actualRank === 1;
+            const medal = actualRank === 1 ? "🥇" : actualRank === 2 ? "🥈" : "🥉";
             return (
               <div
                 key={u.id}
-                className={`rounded-2xl border p-5 text-center ${
-                  isCenter
-                    ? "bg-[rgba(79,255,176,0.06)] border-[rgba(79,255,176,0.2)] mt-0"
-                    : "bg-[#0e1117] border-[#1e2535] mt-6"
-                } ${u.id === currentUser?.id ? "ring-1 ring-[#4fffb0]" : ""}`}
+                className={`rounded-2xl p-5 text-center transition-all duration-200 ${isCenter ? "" : "mt-6"} ${u.id === currentUser?.id ? "ring-1" : ""}`}
+                style={{
+                  background: isCenter
+                    ? "linear-gradient(145deg, rgba(139,92,246,0.15), rgba(217,70,239,0.08))"
+                    : "var(--bg-card)",
+                  border: isCenter
+                    ? "1px solid rgba(139,92,246,0.3)"
+                    : "1px solid var(--border-color)",
+                  ...(u.id === currentUser?.id
+                    ? { boxShadow: "0 0 0 1px rgba(139,92,246,0.5)" }
+                    : {}),
+                }}
               >
-                <div className="text-2xl font-bold mb-2">
-                  {actualRank === 1 ? "🥇" : actualRank === 2 ? "🥈" : "🥉"}
-                </div>
+                <div className="text-2xl font-bold mb-3">{medal}</div>
                 {u.image ? (
                   <Image
                     src={u.image}
@@ -77,18 +86,19 @@ export default async function LeaderboardPage() {
                     className="rounded-full mx-auto mb-2"
                   />
                 ) : (
-                  <div className="w-10 h-10 bg-[#1e2535] rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-sm font-bold text-[#8892a4]">
-                      {(u.name || u.email || "?")[0].toUpperCase()}
-                    </span>
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold text-white"
+                    style={{ background: "linear-gradient(135deg, #8b5cf6, #d946ef)" }}
+                  >
+                    {(u.name || u.email || "?")[0].toUpperCase()}
                   </div>
                 )}
-                <p className="text-sm font-semibold text-[#e8ecf4] truncate">
+                <p className="text-sm font-semibold truncate" style={{ color: "var(--text-primary)" }}>
                   {u.name || u.username || u.email?.split("@")[0]}
                 </p>
                 <p
                   className="text-lg font-bold mt-1"
-                  style={{ color: u.totalPnl >= 0 ? "#4fffb0" : "#ff6b6b" }}
+                  style={{ color: u.totalPnl >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}
                 >
                   {u.totalPnl >= 0 ? "+" : ""}
                   {formatCurrency(u.totalPnl)}
@@ -100,42 +110,64 @@ export default async function LeaderboardPage() {
       )}
 
       {/* Full table */}
-      <div className="bg-[#0e1117] border border-[#1e2535] rounded-2xl overflow-hidden">
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#1e2535]">
-                <th className="text-left px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider w-12">Rank</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Trader</th>
-                <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Balance</th>
-                <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Total Bets</th>
-                <th className="text-right px-4 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Win Rate</th>
-                <th className="text-right px-6 py-3 text-xs font-medium text-[#4a5568] uppercase tracking-wider">Total P&L</th>
+              <tr style={{ borderBottom: "1px solid var(--border-color)" }}>
+                {[
+                  { label: "Rank", cls: "text-left px-6 py-3 w-12" },
+                  { label: "Trader", cls: "text-left px-4 py-3" },
+                  { label: "Balance", cls: "text-right px-4 py-3" },
+                  { label: "Total Bets", cls: "text-right px-4 py-3" },
+                  { label: "Win Rate", cls: "text-right px-4 py-3" },
+                  { label: "Total P&L", cls: "text-right px-6 py-3" },
+                ].map((h) => (
+                  <th
+                    key={h.label}
+                    className={`${h.cls} text-xs font-medium uppercase tracking-wider`}
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {h.label}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#151c28]">
+            <tbody>
               {ranked.map((u) => {
                 const isCurrentUser = u.id === currentUser?.id;
                 return (
                   <tr
                     key={u.id}
-                    className={`transition-colors ${
-                      isCurrentUser
-                        ? "bg-[rgba(79,255,176,0.05)] border-l-2 border-l-[#4fffb0]"
-                        : "hover:bg-[#141920]"
-                    }`}
+                    className="transition-colors"
+                    style={{
+                      borderBottom: "1px solid rgba(255,255,255,0.03)",
+                      background: isCurrentUser ? "rgba(139,92,246,0.05)" : "",
+                      borderLeft: isCurrentUser ? "2px solid var(--accent-purple)" : "",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = "rgba(139,92,246,0.04)";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = "";
+                    }}
                   >
                     <td className="px-6 py-4">
                       <span
-                        className={`text-sm font-bold ${
-                          u.rank === 1
-                            ? "text-[#f59e0b]"
-                            : u.rank === 2
-                            ? "text-[#9ca3af]"
-                            : u.rank === 3
-                            ? "text-[#cd7f32]"
-                            : "text-[#4a5568]"
-                        }`}
+                        className="text-sm font-bold"
+                        style={{
+                          color:
+                            u.rank === 1
+                              ? "#fbbf24"
+                              : u.rank === 2
+                              ? "#9ca3af"
+                              : u.rank === 3
+                              ? "#cd7f32"
+                              : "var(--text-muted)",
+                        }}
                       >
                         #{u.rank}
                       </span>
@@ -151,42 +183,52 @@ export default async function LeaderboardPage() {
                             className="rounded-full shrink-0"
                           />
                         ) : (
-                          <div className="w-7 h-7 bg-[#1e2535] rounded-full flex items-center justify-center shrink-0">
-                            <span className="text-xs font-semibold text-[#8892a4]">
-                              {(u.name || u.email || "?")[0].toUpperCase()}
-                            </span>
+                          <div
+                            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white"
+                            style={{ background: "linear-gradient(135deg, #8b5cf6, #d946ef)" }}
+                          >
+                            {(u.name || u.email || "?")[0].toUpperCase()}
                           </div>
                         )}
                         <div>
-                          <p className="text-sm font-medium text-[#e8ecf4]">
+                          <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
                             {u.name || u.username || u.email?.split("@")[0]}
                             {isCurrentUser && (
-                              <span className="ml-1.5 text-xs text-[#4fffb0]">(you)</span>
+                              <span className="ml-1.5 text-xs" style={{ color: "var(--accent-purple-light)" }}>
+                                (you)
+                              </span>
                             )}
                           </p>
                           {u.username && (
-                            <p className="text-xs text-[#4a5568]">@{u.username}</p>
+                            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                              @{u.username}
+                            </p>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-4 text-right text-[#e8ecf4]">
+                    <td className="px-4 py-4 text-right" style={{ color: "var(--text-primary)" }}>
                       {formatCurrency(u.balance)}
                     </td>
-                    <td className="px-4 py-4 text-right text-[#e8ecf4]">
+                    <td className="px-4 py-4 text-right" style={{ color: "var(--text-primary)" }}>
                       {u.totalBets.toLocaleString()}
                     </td>
                     <td className="px-4 py-4 text-right">
                       <span
                         style={{
-                          color: u.winRate >= 0.55 ? "#4fffb0" : u.winRate >= 0.45 ? "#f59e0b" : "#ff6b6b",
+                          color:
+                            u.winRate >= 0.55
+                              ? "var(--accent-green)"
+                              : u.winRate >= 0.45
+                              ? "var(--accent-amber)"
+                              : "var(--accent-red)",
                         }}
                       >
                         {(u.winRate * 100).toFixed(1)}%
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right font-semibold">
-                      <span style={{ color: u.totalPnl >= 0 ? "#4fffb0" : "#ff6b6b" }}>
+                      <span style={{ color: u.totalPnl >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
                         {u.totalPnl >= 0 ? "+" : ""}
                         {formatCurrency(u.totalPnl)}
                       </span>
@@ -199,7 +241,7 @@ export default async function LeaderboardPage() {
         </div>
 
         {ranked.length === 0 && (
-          <div className="px-6 py-12 text-center text-[#4a5568] text-sm">
+          <div className="px-6 py-12 text-center text-sm" style={{ color: "var(--text-muted)" }}>
             No traders yet. Be the first to place a bet!
           </div>
         )}
@@ -207,10 +249,18 @@ export default async function LeaderboardPage() {
 
       {/* Current user position if far down */}
       {currentUserIndex >= 10 && (
-        <div className="mt-4 p-4 bg-[rgba(79,255,176,0.06)] border border-[rgba(79,255,176,0.2)] rounded-2xl">
-          <p className="text-sm text-[#8892a4]">
+        <div
+          className="mt-4 p-4 rounded-2xl"
+          style={{
+            background: "rgba(139,92,246,0.06)",
+            border: "1px solid rgba(139,92,246,0.2)",
+          }}
+        >
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
             Your position:{" "}
-            <span className="font-bold text-[#4fffb0]">#{ranked[currentUserIndex].rank}</span>
+            <span className="font-bold" style={{ color: "var(--accent-purple-light)" }}>
+              #{ranked[currentUserIndex].rank}
+            </span>
           </p>
         </div>
       )}

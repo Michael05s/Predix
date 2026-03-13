@@ -37,54 +37,105 @@ export default function LoginPage() {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen bg-[#080a0f] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#4fffb0] border-t-transparent rounded-full animate-spin" />
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: "var(--bg-primary)" }}
+      >
+        <div
+          className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
+          style={{ borderColor: "var(--accent-purple)" }}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#080a0f] flex flex-col items-center justify-center px-4">
-      {/* Background glow */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#4fffb0] opacity-[0.03] rounded-full blur-3xl" />
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4 relative overflow-hidden"
+      style={{ background: "var(--bg-primary)" }}
+    >
+      {/* Background glows */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl"
+          style={{ background: "rgba(139,92,246,0.06)" }}
+        />
+        <div
+          className="absolute top-1/4 right-1/4 w-[300px] h-[300px] rounded-full blur-3xl"
+          style={{ background: "rgba(217,70,239,0.04)" }}
+        />
       </div>
 
       <div className="relative w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 bg-[#4fffb0] rounded-lg flex items-center justify-center">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <path d="M9 2L14 7H10V16H8V7H4L9 2Z" fill="#080a0f" />
-              </svg>
+          <div className="inline-flex items-center gap-3 mb-4">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
+              style={{
+                background: "var(--gradient-purple)",
+                boxShadow: "0 0 24px rgba(139,92,246,0.4)",
+              }}
+            >
+              ⚡
             </div>
-            <span className="text-2xl font-bold tracking-widest text-[#e8ecf4]">PREDIX</span>
+            <span
+              className="text-3xl font-bold"
+              style={{
+                background: "linear-gradient(135deg, #a78bfa, #d946ef)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+                letterSpacing: "-0.5px",
+              }}
+            >
+              Predix
+            </span>
           </div>
-          <p className="text-[#8892a4] text-sm">AI-powered prediction market intelligence</p>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            AI-powered prediction market intelligence
+          </p>
         </div>
 
         {/* Card */}
-        <div className="bg-[#0e1117] border border-[#1e2535] rounded-2xl p-8">
-          <h1 className="text-xl font-semibold text-[#e8ecf4] mb-1">Sign in to your account</h1>
-          <p className="text-sm text-[#8892a4] mb-6">
+        <div
+          className="rounded-2xl p-8"
+          style={{
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-color)",
+            boxShadow: "var(--shadow-card)",
+          }}
+        >
+          <h1 className="text-xl font-semibold mb-1" style={{ color: "var(--text-primary)" }}>
+            Sign in to your account
+          </h1>
+          <p className="text-sm mb-6" style={{ color: "var(--text-secondary)" }}>
             Access AI analysis, portfolio tracking, and automated trading.
           </p>
 
           {emailSent ? (
             <div className="text-center py-6">
-              <div className="w-12 h-12 bg-[rgba(79,255,176,0.12)] rounded-full flex items-center justify-center mx-auto mb-4">
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ background: "rgba(139,92,246,0.12)" }}
+              >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 8L12 13L4 8V6L12 11L20 6V8Z" fill="#4fffb0" />
+                  <path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 8L12 13L4 8V6L12 11L20 6V8Z" fill="#a78bfa" />
                 </svg>
               </div>
-              <p className="text-[#e8ecf4] font-medium mb-1">Check your email</p>
-              <p className="text-[#8892a4] text-sm">
-                We sent a magic link to <span className="text-[#4fffb0]">{email}</span>
+              <p className="font-medium mb-1" style={{ color: "var(--text-primary)" }}>
+                Check your email
+              </p>
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                We sent a magic link to{" "}
+                <span style={{ color: "var(--accent-purple-light)" }}>{email}</span>
               </p>
               <button
                 onClick={() => { setEmailSent(false); setEmail(""); }}
-                className="mt-4 text-sm text-[#8892a4] hover:text-[#e8ecf4] transition-colors"
+                className="mt-4 text-sm transition-colors"
+                style={{ color: "var(--text-secondary)" }}
+                onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-primary)")}
+                onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-secondary)")}
               >
                 Use a different email
               </button>
@@ -95,7 +146,20 @@ export default function LoginPage() {
               <button
                 onClick={handleGoogleSignIn}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-3 bg-[#141920] hover:bg-[#1e2535] border border-[#1e2535] hover:border-[#2a3448] text-[#e8ecf4] font-medium py-3 px-4 rounded-xl transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed mb-4"
+                className="w-full flex items-center justify-center gap-3 font-medium py-3 px-4 rounded-xl transition-all duration-150 disabled:opacity-50 mb-4"
+                style={{
+                  background: "rgba(255,255,255,0.04)",
+                  border: "1px solid var(--border-color)",
+                  color: "var(--text-primary)",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--border-glow)";
+                  (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.06)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--border-color)";
+                  (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.04)";
+                }}
               >
                 <svg width="20" height="20" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -109,17 +173,23 @@ export default function LoginPage() {
               {/* Divider */}
               <div className="relative my-5">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-[#1e2535]" />
+                  <div className="w-full" style={{ borderTop: "1px solid var(--border-color)" }} />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="bg-[#0e1117] px-3 text-[#8892a4]">or continue with email</span>
+                  <span className="px-3 text-xs" style={{ background: "var(--bg-card)", color: "var(--text-muted)" }}>
+                    or continue with email
+                  </span>
                 </div>
               </div>
 
               {/* Email Sign In */}
               <form onSubmit={handleEmailSignIn}>
                 <div className="mb-3">
-                  <label className="block text-sm text-[#8892a4] mb-1.5" htmlFor="email">
+                  <label
+                    className="block text-xs mb-1.5"
+                    htmlFor="email"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
                     Email address
                   </label>
                   <input
@@ -129,16 +199,27 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
-                    className="w-full bg-[#141920] border border-[#1e2535] focus:border-[#4fffb0] focus:outline-none text-[#e8ecf4] placeholder-[#4a5568] rounded-xl px-4 py-3 text-sm transition-colors"
+                    className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
+                    style={{
+                      background: "var(--bg-input)",
+                      border: "1px solid var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
+                    onFocus={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border-glow)")}
+                    onBlur={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border-color)")}
                   />
                 </div>
                 {error && (
-                  <p className="text-[#ff6b6b] text-sm mb-3">{error}</p>
+                  <p className="text-sm mb-3" style={{ color: "var(--accent-red)" }}>{error}</p>
                 )}
                 <button
                   type="submit"
                   disabled={loading || !email.trim()}
-                  className="w-full bg-[#4fffb0] hover:bg-[#3de89d] text-[#080a0f] font-semibold py-3 px-4 rounded-xl transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full font-semibold py-3 px-4 rounded-xl transition-all duration-150 disabled:opacity-50 text-white hover:-translate-y-0.5"
+                  style={{
+                    background: "var(--gradient-purple)",
+                    boxShadow: "0 4px 16px rgba(139,92,246,0.35)",
+                  }}
                 >
                   {loading ? "Sending..." : "Send magic link"}
                 </button>
@@ -147,7 +228,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="text-center text-xs text-[#4a5568] mt-6">
+        <p className="text-center text-xs mt-6" style={{ color: "var(--text-muted)" }}>
           By signing in, you agree to our Terms of Service and Privacy Policy.
         </p>
       </div>
