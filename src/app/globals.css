@@ -71,3 +71,34 @@ body {
 
 .animate-fade-in { animation: fadeInUp 0.5s ease both; }
 .animate-float { animation: float 4s ease-in-out infinite; }
+
+/* Hover utilities for server components */
+.predix-card-hover {
+  transition: var(--transition);
+  border: 1px solid var(--border-color);
+}
+.predix-card-hover:hover {
+  border-color: rgba(139,92,246,0.2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow);
+}
+.predix-row-hover {
+  transition: background var(--transition);
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.predix-row-hover:hover {
+  background: rgba(139,92,246,0.04);
+}
+.predix-item-hover {
+  transition: background var(--transition);
+}
+.predix-item-hover:hover {
+  background: rgba(139,92,246,0.04);
+}
+.predix-link-hover {
+  transition: color var(--transition);
+  color: var(--text-primary);
+}
+.predix-link-hover:hover {
+  color: var(--accent-purple-light);
+}

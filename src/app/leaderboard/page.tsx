@@ -63,7 +63,7 @@ export default async function LeaderboardPage() {
             return (
               <div
                 key={u.id}
-                className={`rounded-2xl p-5 text-center transition-all duration-200 ${isCenter ? "" : "mt-6"} ${u.id === currentUser?.id ? "ring-1" : ""}`}
+                className={`rounded-2xl p-5 text-center ${isCenter ? "" : "mt-6"} ${u.id === currentUser?.id ? "ring-1" : ""}`}
                 style={{
                   background: isCenter
                     ? "linear-gradient(145deg, rgba(139,92,246,0.15), rgba(217,70,239,0.08))"
@@ -142,17 +142,10 @@ export default async function LeaderboardPage() {
                 return (
                   <tr
                     key={u.id}
-                    className="transition-colors"
+                    className={isCurrentUser ? "predix-row-hover" : "predix-row-hover"}
                     style={{
-                      borderBottom: "1px solid rgba(255,255,255,0.03)",
                       background: isCurrentUser ? "rgba(139,92,246,0.05)" : "",
                       borderLeft: isCurrentUser ? "2px solid var(--accent-purple)" : "",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = "rgba(139,92,246,0.04)";
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = "";
                     }}
                   >
                     <td className="px-6 py-4">

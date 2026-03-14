@@ -29,18 +29,18 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const [lastRun, recentAnalyses, openPositions] = await Promise.all([
-    prisma.agentRun.findFirst({ orderBy: { createdAt: "desc" } }),
+    prisma.agentRun.findFirst({ orderBy: { createdAt: "desc" } }).catch((e) => { console.error("agentRun error:", e); return null; }),
     prisma.agentAnalysis.findMany({
       take: 8,
       orderBy: { createdAt: "desc" },
       include: {
         market: { select: { title: true, platform: true, category: true } },
       },
-    }),
+    }).catch((e) => { console.error("agentAnalysis error:", e); return []; }),
     prisma.position.findMany({
       where: { userId: user.id, status: "open" },
       select: { shares: true, avgPrice: true, side: true, market: { select: { yesPrice: true, noPrice: true } } },
-    }),
+    }).catch((e) => { console.error("positions error:", e); return []; }),
   ]);
 
   const totalOpenValue = openPositions.reduce((sum, p) => {
@@ -140,14 +140,8 @@ export default async function DashboardPage() {
                 {recentAnalyses.map((a) => (
                   <div
                     key={a.id}
-                    className="px-6 py-3 transition-colors cursor-default"
+                    className="px-6 py-3 predix-item-hover cursor-default"
                     style={{ borderBottom: "1px solid var(--border-color)" }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.background = "rgba(139,92,246,0.04)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.background = "";
-                    }}
                   >
                     <div className="flex items-start justify-between gap-3 mb-1">
                       <p className="text-sm line-clamp-1 flex-1" style={{ color: "var(--text-primary)" }}>
@@ -265,23 +259,10 @@ function StatCard({
 
   return (
     <div
-      className="rounded-2xl p-5 relative overflow-hidden transition-all duration-200 cursor-default group"
+      className="predix-card-hover rounded-2xl p-5 relative overflow-hidden cursor-default group"
       style={{
         background: "var(--bg-card)",
-        border: "1px solid var(--border-color)",
         animation: `fadeInUp 0.5s ease ${delay}ms both`,
-      }}
-      onMouseEnter={(e) => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = "rgba(139,92,246,0.2)";
-        el.style.transform = "translateY(-2px)";
-        el.style.boxShadow = "var(--shadow-glow)";
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = "";
-        el.style.transform = "";
-        el.style.boxShadow = "";
       }}
     >
       {/* Top gradient bar (shows on hover via pseudo) */}

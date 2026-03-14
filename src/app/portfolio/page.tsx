@@ -275,10 +275,7 @@ function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
 
   return (
     <tr
-      className="transition-colors"
-      style={{ borderBottom: "1px solid rgba(255,255,255,0.03)" }}
-      onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(139,92,246,0.04)")}
-      onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "")}
+      className="predix-row-hover"
     >
       <td className="px-6 py-4">
         <div className="flex items-center gap-2">
@@ -293,10 +290,7 @@ function PositionRow({ pos, closed }: { pos: any; closed?: boolean }) {
               href={pos.market.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm line-clamp-1 max-w-xs transition-colors"
-              style={{ color: "var(--text-primary)" }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--accent-purple-light)")}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "var(--text-primary)")}
+              className="predix-link-hover text-sm line-clamp-1 max-w-xs"
             >
               {pos.market.title}
             </a>
@@ -384,18 +378,9 @@ function SummaryCard({
 
   return (
     <div
-      className="rounded-2xl p-5 transition-all duration-200"
+      className="predix-card-hover rounded-2xl p-5"
       style={{
         background: "var(--bg-card)",
-        border: "1px solid var(--border-color)",
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.2)";
-        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.borderColor = "";
-        (e.currentTarget as HTMLElement).style.transform = "";
       }}
     >
       <p className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>
