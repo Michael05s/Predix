@@ -61,6 +61,16 @@ const navItems = [
       </svg>
     ),
   },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M9 1.5V3M9 15V16.5M1.5 9H3M15 9H16.5M3.2 3.2L4.27 4.27M13.73 13.73L14.8 14.8M3.2 14.8L4.27 13.73M13.73 4.27L14.8 3.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 export function Sidebar() {
