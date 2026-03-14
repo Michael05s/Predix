@@ -29,18 +29,18 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const [lastRun, recentAnalyses, openPositions] = await Promise.all([
-    prisma.agentRun.findFirst({ orderBy: { createdAt: "desc" } }).catch((e) => { console.error("agentRun error:", e); return null; }),
+    prisma.agentRun.findFirst({ orderBy: { createdAt: "desc" } }),
     prisma.agentAnalysis.findMany({
       take: 8,
       orderBy: { createdAt: "desc" },
       include: {
         market: { select: { title: true, platform: true, category: true } },
       },
-    }).catch((e) => { console.error("agentAnalysis error:", e); return []; }),
+    }),
     prisma.position.findMany({
       where: { userId: user.id, status: "open" },
       select: { shares: true, avgPrice: true, side: true, market: { select: { yesPrice: true, noPrice: true } } },
-    }).catch((e) => { console.error("positions error:", e); return []; }),
+    }),
   ]);
 
   const totalOpenValue = openPositions.reduce((sum, p) => {
