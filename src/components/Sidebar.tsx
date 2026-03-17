@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
+import { ADMIN_EMAIL } from "@/lib/admin";
 
-const navItems = [
+const allNavItems = [
   {
     href: "/dashboard",
     label: "Dashboard",
+    authOnly: true,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <rect x="1" y="1" width="7" height="7" rx="1.5" fill="currentColor" />
@@ -21,6 +23,7 @@ const navItems = [
   {
     href: "/markets",
     label: "Markets",
+    authOnly: false,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <path d="M2 13L6 8L9.5 11L13 5L16 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -30,6 +33,7 @@ const navItems = [
   {
     href: "/portfolio",
     label: "Portfolio",
+    authOnly: false,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <rect x="1" y="5" width="16" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
@@ -41,6 +45,7 @@ const navItems = [
   {
     href: "/leaderboard",
     label: "Leaderboard",
+    authOnly: true,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <rect x="1" y="9" width="4" height="8" rx="1" fill="currentColor" />
@@ -52,6 +57,7 @@ const navItems = [
   {
     href: "/agent",
     label: "AI Agent",
+    authOnly: false,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.5" />
@@ -64,6 +70,7 @@ const navItems = [
   {
     href: "/settings",
     label: "Settings",
+    authOnly: true,
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <circle cx="9" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.5" />
@@ -73,13 +80,56 @@ const navItems = [
   },
 ];
 
-export function Sidebar() {
+export function PredixLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const scales = { sm: { icon: 28, font: "18px", arrow: 14 }, md: { icon: 36, font: "22px", arrow: 18 }, lg: { icon: 48, font: "28px", arrow: 24 } };
+  const s = scales[size];
+  return (
+    <div className="flex items-center gap-2.5">
+      {/* Icon mark — rounded square with upward arrow */}
+      <div
+        style={{
+          width: s.icon, height: s.icon,
+          borderRadius: s.icon * 0.28,
+          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          background: "linear-gradient(135deg, #7c3aed 0%, #8b5cf6 50%, #a78bfa 100%)",
+          boxShadow: "0 0 20px rgba(139,92,246,0.35)",
+        }}
+      >
+        <svg width={s.arrow} height={s.arrow} viewBox="0 0 18 18" fill="none">
+          {/* Trending line */}
+          <path d="M2 13L6.5 8L10 11L16 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Arrow head */}
+          <path d="M12.5 4H16V7.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      {/* Wordmark */}
+      <span
+        style={{
+          fontSize: s.font,
+          fontWeight: 800,
+          letterSpacing: "-0.5px",
+          lineHeight: 1,
+          background: "linear-gradient(135deg, #a78bfa 0%, #d946ef 100%)",
+          WebkitBackgroundClip: "text",
+          WebkitTextFillColor: "transparent",
+          backgroundClip: "text",
+        }}
+      >
+        Predix
+      </span>
+    </div>
+  );
+}
+
+export function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const isAdmin = session?.user?.email === ADMIN_EMAIL;
+  const navItems = session ? allNavItems : allNavItems.filter((i) => !i.authOnly);
 
   return (
     <aside
-      className="w-60 shrink-0 flex flex-col h-screen overflow-hidden relative"
+      className="w-64 shrink-0 flex flex-col h-screen overflow-hidden relative"
       style={{
         background: "var(--bg-sidebar)",
         borderRight: "1px solid var(--border-color)",
@@ -94,30 +144,23 @@ export function Sidebar() {
         }}
       />
 
-      {/* Logo */}
-      <div className="px-6 py-6 relative z-10">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg"
-            style={{
-              background: "var(--gradient-purple)",
-              boxShadow: "0 0 20px rgba(139,92,246,0.3)",
-            }}
-          >
-            ⚡
-          </div>
-          <span
-            className="text-xl font-bold tracking-tight"
-            style={{
-              background: "linear-gradient(135deg, #a78bfa, #d946ef)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
-            Predix
-          </span>
+      {/* Logo + mobile close button */}
+      <div className="px-5 py-5 relative z-10 flex items-center justify-between">
+        <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onClose}>
+          <PredixLogo />
         </Link>
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="md:hidden p-1.5 rounded-lg transition-colors"
+            style={{ color: "var(--text-muted)" }}
+            aria-label="Close menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M14 4L4 14M4 4L14 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Navigation */}
@@ -134,6 +177,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onClick={onClose}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
               style={
                 isActive
@@ -166,51 +210,100 @@ export function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Admin link — only visible to owner */}
+        {isAdmin && (() => {
+          const isActive = pathname === "/admin" || pathname.startsWith("/admin/");
+          return (
+            <>
+              <p
+                className="text-xs font-semibold uppercase tracking-widest px-3 mt-3 mb-1"
+                style={{ color: "var(--text-muted)", letterSpacing: "1.5px" }}
+              >
+                Owner
+              </p>
+              <Link
+                href="/admin"
+                onClick={onClose}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
+                style={
+                  isActive
+                    ? { background: "rgba(248,113,113,0.15)", color: "var(--accent-red)", boxShadow: "0 4px 16px rgba(248,113,113,0.2)" }
+                    : { color: "var(--text-secondary)" }
+                }
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    (e.currentTarget as HTMLElement).style.background = "rgba(248,113,113,0.08)";
+                    (e.currentTarget as HTMLElement).style.color = "var(--accent-red)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    (e.currentTarget as HTMLElement).style.background = "";
+                    (e.currentTarget as HTMLElement).style.color = "var(--text-secondary)";
+                  }
+                }}
+              >
+                <span className="w-5 h-5 flex items-center justify-center shrink-0">
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <circle cx="9" cy="6" r="3" stroke="currentColor" strokeWidth="1.5" />
+                    <path d="M2 16c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    <path d="M14 9l1.5 1.5L17 9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                Admin Panel
+              </Link>
+            </>
+          );
+        })()}
       </nav>
 
-      {/* CTA Box */}
+      {/* CTA Box — AI promo for auth users, sign-in prompt for guests */}
       <div className="px-4 pb-4 relative z-10">
-        <div
-          className="animate-float rounded-2xl p-5 text-center relative overflow-hidden"
-          style={{
-            background: "linear-gradient(145deg, rgba(139,92,246,0.25), rgba(217,70,239,0.15))",
-            border: "1px solid rgba(139,92,246,0.2)",
-          }}
-        >
-          {/* Glow blobs */}
+        {session ? (
           <div
-            className="absolute pointer-events-none"
+            className="animate-float rounded-2xl p-5 text-center relative overflow-hidden"
             style={{
-              top: -30, right: -30, width: 80, height: 80,
-              background: "radial-gradient(circle, rgba(139,92,246,0.3) 0%, transparent 70%)",
-            }}
-          />
-          <div
-            className="w-11 h-11 rounded-full flex items-center justify-center text-xl mx-auto mb-3"
-            style={{
-              background: "var(--gradient-purple)",
-              boxShadow: "0 0 24px rgba(139,92,246,0.4)",
+              background: "linear-gradient(145deg, rgba(139,92,246,0.25), rgba(217,70,239,0.15))",
+              border: "1px solid rgba(139,92,246,0.2)",
             }}
           >
-            🧠
+            <div
+              className="absolute pointer-events-none"
+              style={{ top: -30, right: -30, width: 80, height: 80, background: "radial-gradient(circle, rgba(139,92,246,0.3) 0%, transparent 70%)" }}
+            />
+            <div
+              className="w-11 h-11 rounded-full flex items-center justify-center text-xl mx-auto mb-3"
+              style={{ background: "var(--gradient-purple)", boxShadow: "0 0 24px rgba(139,92,246,0.4)" }}
+            >
+              🧠
+            </div>
+            <p className="text-sm font-bold mb-1" style={{ color: "var(--text-primary)" }}>Predict with AI</p>
+            <p className="text-xs mb-3 leading-relaxed" style={{ color: "var(--text-secondary)" }}>Get AI-powered insights</p>
+            <Link
+              href="/agent"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
+              style={{ background: "var(--gradient-purple)", boxShadow: "0 4px 16px rgba(139,92,246,0.35)" }}
+            >
+              ✦ Try AI Now
+            </Link>
           </div>
-          <p className="text-sm font-bold mb-1" style={{ color: "var(--text-primary)" }}>
-            Predict with AI
-          </p>
-          <p className="text-xs mb-3 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Get AI-powered insights
-          </p>
-          <Link
-            href="/agent"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all duration-200 hover:-translate-y-0.5"
-            style={{
-              background: "var(--gradient-purple)",
-              boxShadow: "0 4px 16px rgba(139,92,246,0.35)",
-            }}
+        ) : (
+          <div
+            className="rounded-2xl p-5 text-center"
+            style={{ background: "rgba(139,92,246,0.08)", border: "1px solid rgba(139,92,246,0.2)" }}
           >
-            ✦ Try AI Now
-          </Link>
-        </div>
+            <p className="text-sm font-semibold mb-1" style={{ color: "var(--text-primary)" }}>Ready to trade?</p>
+            <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>Get $1,000 in virtual funds free</p>
+            <Link
+              href="/login"
+              className="block w-full py-2 rounded-xl text-xs font-semibold text-white text-center transition-all hover:-translate-y-0.5"
+              style={{ background: "var(--gradient-purple)", boxShadow: "0 4px 16px rgba(139,92,246,0.35)" }}
+            >
+              Sign In Free →
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* User section */}

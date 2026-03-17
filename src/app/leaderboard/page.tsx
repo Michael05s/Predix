@@ -1,6 +1,5 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/client";
 import Image from "next/image";
 
@@ -10,12 +9,10 @@ function formatCurrency(v: number): string {
 
 export default async function LeaderboardPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) redirect("/login");
 
-  const currentUser = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true },
-  });
+  const currentUser = session?.user?.email
+    ? await prisma.user.findUnique({ where: { email: session.user.email }, select: { id: true } })
+    : null;
 
   const users = await prisma.user.findMany({
     select: {
@@ -42,10 +39,10 @@ export default async function LeaderboardPage() {
   const currentUserIndex = ranked.findIndex((u) => u.id === currentUser?.id);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+        <h1 className="text-2xl lg:text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
           Leaderboard
         </h1>
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
@@ -55,7 +52,7 @@ export default async function LeaderboardPage() {
 
       {/* Top 3 podium */}
       {ranked.length >= 3 && (
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="hidden sm:grid grid-cols-3 gap-4 mb-8">
           {[ranked[1], ranked[0], ranked[2]].map((u, i) => {
             const actualRank = i === 0 ? 2 : i === 1 ? 1 : 3;
             const isCenter = actualRank === 1;
@@ -102,6 +99,26 @@ export default async function LeaderboardPage() {
                 >
                   {u.totalPnl >= 0 ? "+" : ""}
                   {formatCurrency(u.totalPnl)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Mobile top-3 (replaces podium on small screens) */}
+      {ranked.length >= 3 && (
+        <div className="sm:hidden flex gap-3 mb-6">
+          {[ranked[0], ranked[1], ranked[2]].map((u) => {
+            const medal = u.rank === 1 ? "🥇" : u.rank === 2 ? "🥈" : "🥉";
+            return (
+              <div key={u.id} className="flex-1 rounded-2xl p-3 text-center" style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}>
+                <div className="text-lg mb-1">{medal}</div>
+                <p className="text-xs font-semibold truncate" style={{ color: "var(--text-primary)" }}>
+                  {u.name || u.username || u.email?.split("@")[0]}
+                </p>
+                <p className="text-xs font-bold mt-0.5" style={{ color: u.totalPnl >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
+                  {u.totalPnl >= 0 ? "+" : ""}{formatCurrency(u.totalPnl)}
                 </p>
               </div>
             );

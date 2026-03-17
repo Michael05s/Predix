@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/client";
+import Link from "next/link";
 
 function formatCurrency(v: number): string {
   return v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -29,7 +30,61 @@ function computeLive(pos: {
 
 export default async function PortfolioPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) redirect("/login");
+
+  // Guest demo state
+  if (!session?.user?.email) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-2xl lg:text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>Portfolio</h1>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Your prediction market positions</p>
+        </div>
+
+        {/* Blurred placeholder summary cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {["Cash Balance", "Open Value", "Unrealized P&L", "Realized P&L"].map((label) => (
+            <div key={label} className="rounded-2xl p-5 relative overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}>
+              <p className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>{label}</p>
+              <div className="h-7 w-20 rounded-lg" style={{ background: "rgba(139,92,246,0.1)" }} />
+              <div className="absolute inset-0 flex items-center justify-center rounded-2xl" style={{ background: "rgba(10,10,20,0.5)", backdropFilter: "blur(2px)" }}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ color: "var(--text-muted)" }}>
+                  <rect x="3" y="7" width="10" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <div
+          className="rounded-2xl p-12 text-center"
+          style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)" }}
+        >
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-5"
+            style={{ background: "var(--gradient-purple)", boxShadow: "0 0 32px rgba(139,92,246,0.4)" }}
+          >
+            📊
+          </div>
+          <h2 className="text-xl font-bold mb-2" style={{ color: "var(--text-primary)" }}>
+            Track your positions
+          </h2>
+          <p className="text-sm mb-6 max-w-xs mx-auto leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            Sign in to manage your prediction market portfolio, track P&L, and see live position values.
+          </p>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:-translate-y-0.5"
+            style={{ background: "var(--gradient-purple)", boxShadow: "0 4px 20px rgba(139,92,246,0.4)" }}
+          >
+            ⚡ Sign In Free
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
@@ -115,11 +170,11 @@ export default async function PortfolioPage() {
   );
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+          <h1 className="text-2xl lg:text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
             Portfolio
           </h1>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>

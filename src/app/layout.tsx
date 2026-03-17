@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
-import { Sidebar } from "@/components/Sidebar";
+import { AppShell } from "@/components/AppShell";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
@@ -20,6 +20,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -29,16 +30,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
         <Providers session={session}>
-          {session ? (
-            <div className="flex h-screen overflow-hidden">
-              <Sidebar />
-              <main className="flex-1 overflow-y-auto" style={{ background: "var(--bg-primary)" }}>
-                {children}
-              </main>
-            </div>
-          ) : (
-            <main>{children}</main>
-          )}
+          <AppShell>{children}</AppShell>
         </Providers>
       </body>
     </html>

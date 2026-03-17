@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useSession } from "next-auth/react";
 import { ConfidenceBadge, RecommendationBadge } from "@/components/AgentBadge";
+import { AuthPromptModal } from "@/components/AuthPromptModal";
 
 interface AgentSettings {
   enabled: boolean;
@@ -61,6 +63,8 @@ const PLATFORM_COLORS: Record<string, string> = {
 };
 
 export default function AgentPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [settings, setSettings] = useState<AgentSettings>({
     enabled: false,
     minEdge: 0.08,
@@ -143,6 +147,7 @@ export default function AgentPage() {
   }
 
   async function saveSettings() {
+    if (!session) { setShowAuthModal(true); return; }
     setSaving(true);
     setError("");
     try {
@@ -162,6 +167,7 @@ export default function AgentPage() {
   }
 
   async function runAgent() {
+    if (!session) { setShowAuthModal(true); return; }
     setRunning(true);
     setRunError("");
     setRunResult(null);
@@ -279,11 +285,46 @@ export default function AgentPage() {
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
+      {showAuthModal && (
+        <AuthPromptModal
+          onClose={() => setShowAuthModal(false)}
+          message="Sign in to run the AI agent and let it automatically find and place the best bets for you."
+        />
+      )}
+
+      {/* Guest overlay — shown over the whole page when not signed in */}
+      {!session && sessionStatus !== "loading" && (
+        <div
+          className="fixed inset-0 z-40 flex flex-col items-center justify-center"
+          style={{ background: "rgba(10,10,20,0.85)", backdropFilter: "blur(8px)" }}
+        >
+          <div
+            className="rounded-2xl p-10 text-center max-w-sm mx-4"
+            style={{ background: "var(--bg-card)", border: "1px solid rgba(139,92,246,0.25)", boxShadow: "0 24px 80px rgba(0,0,0,0.6)" }}
+          >
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-5" style={{ background: "var(--gradient-purple)", boxShadow: "0 0 32px rgba(139,92,246,0.5)" }}>
+              🧠
+            </div>
+            <h2 className="text-xl font-bold mb-2" style={{ color: "var(--text-primary)" }}>AI Agent</h2>
+            <p className="text-sm mb-6 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Sign in to access the autonomous AI agent that scans markets, analyzes opportunities, and places bets on your behalf.
+            </p>
+            <button
+              onClick={() => setShowAuthModal(true)}
+              className="w-full py-3 rounded-xl text-white font-semibold transition-all hover:-translate-y-0.5"
+              style={{ background: "var(--gradient-purple)", boxShadow: "0 4px 20px rgba(139,92,246,0.4)" }}
+            >
+              ⚡ Sign In to Use Agent
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6 lg:mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+          <h1 className="text-2xl lg:text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
             AI Agent
           </h1>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>

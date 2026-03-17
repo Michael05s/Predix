@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import { MarketCard } from "@/components/MarketCard";
+import { AuthPromptModal } from "@/components/AuthPromptModal";
 
 type Platform = "all" | "polymarket" | "kalshi" | "manifold";
 
@@ -34,6 +36,7 @@ const PLATFORM_TABS: { value: Platform; label: string; color: string }[] = [
 ];
 
 export default function MarketsPage() {
+  const { data: session } = useSession();
   const [markets, setMarkets] = useState<Market[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
@@ -43,6 +46,7 @@ export default function MarketsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [betState, setBetState] = useState<BetState>({ loading: false, success: "", error: "" });
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const PAGE_SIZE = 20;
 
   const loadMarkets = useCallback(async (refresh = false) => {
@@ -78,6 +82,10 @@ export default function MarketsPage() {
   useEffect(() => { loadMarkets(); }, [loadMarkets]);
 
   async function handleBet(marketId: string, side: "yes" | "no", amount: number) {
+    if (!session) {
+      setShowAuthModal(true);
+      return;
+    }
     setBetState({ loading: true, success: "", error: "" });
     try {
       const res = await fetch("/api/positions", {
@@ -105,11 +113,17 @@ export default function MarketsPage() {
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+      {showAuthModal && (
+        <AuthPromptModal
+          onClose={() => setShowAuthModal(false)}
+          message="Sign in to place bets and track your positions across all prediction markets."
+        />
+      )}
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6 lg:mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
+          <h1 className="text-2xl lg:text-3xl font-bold mb-1" style={{ color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
             Markets
           </h1>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>

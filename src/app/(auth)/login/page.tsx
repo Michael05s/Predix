@@ -3,6 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PredixLogo } from "@/components/Sidebar";
 
 export default function LoginPage() {
   const { data: session, status } = useSession();
@@ -38,7 +39,7 @@ export default function LoginPage() {
   if (status === "loading") {
     return (
       <div
-        className="min-h-screen flex items-center justify-center"
+        className="fixed inset-0 z-50 flex items-center justify-center"
         style={{ background: "var(--bg-primary)" }}
       >
         <div
@@ -51,7 +52,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 relative overflow-hidden"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center px-4 overflow-hidden"
       style={{ background: "var(--bg-primary)" }}
     >
       {/* Background glows */}
@@ -69,28 +70,8 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-3 mb-4">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
-              style={{
-                background: "var(--gradient-purple)",
-                boxShadow: "0 0 24px rgba(139,92,246,0.4)",
-              }}
-            >
-              ⚡
-            </div>
-            <span
-              className="text-3xl font-bold"
-              style={{
-                background: "linear-gradient(135deg, #a78bfa, #d946ef)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-                letterSpacing: "-0.5px",
-              }}
-            >
-              Predix
-            </span>
+          <div className="flex justify-center mb-4">
+            <PredixLogo size="lg" />
           </div>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
             AI-powered prediction market intelligence
